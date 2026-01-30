@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>昭昭蛋，生日快乐！🐣</title>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap');
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: #ffde59;
+            font-family: 'PingFang SC', sans-serif;
+        }
+
+        canvas { display: block; }
+
+        /* 盲盒开场 */
+        #gift-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            cursor: pointer;
+            z-index: 100;
+        }
+
+        .egg-box {
+            font-size: 100px;
+            animation: bounce 0.8s infinite;
+            display: inline-block;
+            filter: drop-shadow(0 10px 10px rgba(0,0,0,0.2));
+        }
+
+        @keyframes bounce {
+            0%,100% { transform: scale(1) translateY(0); }
+            50% { transform: scale(1.1) translateY(-20px); }
+        }
+
+        .hint {
+            color: #8b4513;
+            margin-top: 20px;
+            font-weight: bold;
+            background: white;
+            padding: 6px 18px;
+            border-radius: 20px;
+            box-shadow: 0 4px 0 #d9a300;
+        }
+
+        /* 祝福主区域 */
+        #blessing {
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            display: none;
+            z-index: 10;
+            width: 100%;
+        }
+
+        .main-title {
+            font-size: 2.2rem;
+            font-weight: 900;
+            color: #ff5757;
+            text-shadow: 3px 3px 0 #fff;
+            letter-spacing: 2px;
+        }
+
+        .name-title {
+            font-size: 2.8rem;
+            color: #fff;
+            margin: 10px 0;
+            font-family: 'Ma Shan Zheng', cursive;
+            text-shadow: 4px 4px 0 #ff914d, -2px -2px 0 #ff914d;
+        }
+
+        #timer {
+            margin-top: 25px;
+            font-size: 1.1rem;
+            color: #8b4513;
+            font-weight: bold;
+            background: rgba(255,255,255,0.7);
+            display: inline-block;
+            padding: 8px 22px;
+            border-radius: 50px;
+        }
+
+        /* 弹幕祝福 */
+        .pop-text {
+            position: absolute;
+            font-weight: bold;
+            pointer-events: none;
+            z-index: 50;
+            white-space: nowrap;
+            padding: 8px 18px;
+            border-radius: 50px;
+            border: 3px solid #000;
+            background: #fff;
+            box-shadow: 4px 4px 0 #000;
+            font-family: 'Ma Shan Zheng', cursive;
+            animation: moveUp 3.5s ease-out forwards;
+        }
+
+        @keyframes moveUp {
+            0% { transform: translateY(0) rotate(-5deg); opacity: 0; }
+            15% { opacity: 1; transform: translateY(-50px) rotate(5deg); }
+            100% { transform: translateY(-500px); opacity: 0; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- 🎵 陈粒的歌 -->
+    <audio id="bgm" loop preload="auto">
+        <source src="chenli_star.ogg" type="audio/ogg">
+    </audio>
+
+    <!-- 🥚 盲盒 -->
+    <div id="gift-container" onclick="openGift()">
+        <div class="egg-box">🥚</div>
+        <div class="hint">给昭昭蛋的专属盲盒</div>
+    </div>
+
+    <!-- ✨ 祝福 -->
+    <div id="blessing">
+        <div class="main-title">✨ 生日快乐 ✨</div>
+        <div class="name-title">君昭昭昭昭昭昭</div>
+        <div id="timer">最强蛋搭子相识第 242 天</div>
+    </div>
+
+    <canvas id="canvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const bgm = document.getElementById('bgm');
+
+        const wishes = [
+            "鸡蛋鸭蛋荷包蛋","昭昭生日快乐","全场最靓的蛋",
+            "超级无敌昭昭蛋","蛋搭子一生一起走","今天也要超carry",
+            "昭昭永远18岁","愿你被世界温柔以待",
+            "万事胜意","平安喜乐","心想事成",
+            "生活甜甜","昭昭最美","锦鲤附体 🐟",
+            "暴富发财 💰","被偏爱的小仙女",
+            "今天的你最闪耀","我的最强蛋搭子","要一直开心呀"
+        ];
+
+        const colors = ["#ff5757","#ffbd59","#7ed957","#8c52ff","#ff66c4"];
+        let width, height, particles = [];
+
+        function initCanvas() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+
+        function createPopText() {
+            const text = document.createElement('div');
+            text.className = 'pop-text';
+            text.innerText = wishes[Math.floor(Math.random() * wishes.length)];
+            text.style.left = (Math.random() * 60 + 10) + "%";
+            text.style.top = (Math.random() * 20 + 70) + "%";
+            text.style.color = colors[Math.floor(Math.random() * colors.length)];
+            text.style.fontSize = (Math.random() * 6 + 18) + "px";
+            document.body.appendChild(text);
+            setTimeout(() => text.remove(), 3500);
+        }
+
+        class Particle {
+            constructor() { this.reset(); }
+            reset() {
+                this.x = Math.random() * width;
+                this.y = -20;
+                this.size = Math.random() * 10 + 5;
+                this.speed = Math.random() * 3 + 2;
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+            }
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            move() {
+                this.y += this.speed;
+                if (this.y > height) this.reset();
+            }
+        }
+
+        function openGift() {
+            bgm.volume = 0;
+            bgm.play();
+
+            let v = 0;
+            const fade = setInterval(() => {
+                v += 0.02;
+                bgm.volume = Math.min(v, 1);
+                if (v >= 1) clearInterval(fade);
+            }, 100);
+
+            document.getElementById('gift-container').style.display = 'none';
+            document.getElementById('blessing').style.display = 'block';
+
+            initCanvas();
+            for (let i = 0; i < 30; i++) particles.push(new Particle());
+            setInterval(createPopText, 350);
+            animate();
+        }
+
+        function animate() {
+            ctx.fillStyle = '#ffde59';
+            ctx.fillRect(0, 0, width, height);
+            particles.forEach(p => { p.draw(); p.move(); });
+            requestAnimationFrame(animate);
+        }
+
+        window.addEventListener('resize', initCanvas);
+    </script>
+</body>
+</html>
